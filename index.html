@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SỢI - The Immersion</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@300;400;500;600;700;800;900&family=Xanh+Mono:ital@0;1&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" type="text/css" href="style.css">
+
+    <script src="libraries/p5.min.js"></script>
+    <script src="libraries/p5.sound.min.js"></script>
+    <script src="https://unpkg.com/ml5@latest/dist/ml5.min.js"></script>
+</head>
+<body>
+    
+    <div id="intro-ui">
+        <h1 class="main-title">SỢI</h1>
+        <div class="start-btn" onclick="triggerPermissionFlow()">
+            CLICK HERE TO EXPERIENCE
+        </div>
+    </div>
+
+    <div id="permission-modal" style="display: none;">
+        <div class="modal-box">
+            <p class="modal-text">
+                This website requires your hands to create the connection. Please allow the website access to your camera and ensure you are sitting facing the camera.
+            </p>
+            <div class="modal-btn" onclick="grantCameraAccess()">Ok</div>
+        </div>
+    </div>
+
+    <div id="tutorial-ui" style="display: none;">
+        <div id="tutorial-webcam-slot">
+            <canvas id="tutorial-skeleton-canvas"></canvas>
+        </div>
+        
+        <div class="tutorial-text-container">
+            <p id="tutorial-instruction"></p>
+        </div>
+
+        <div id="tutorial-ready-btn" class="start-btn" style="display: none; margin-top: 20px;" onclick="finishTutorial()">
+            I AM READY
+        </div>
+    </div>
+
+    <div id="story-container">
+        <p id="story-text"></p>
+    </div>
+
+    <div class="custom-select-wrapper theme-select">
+        <div class="custom-select">
+            <div class="custom-select__trigger">
+                <span>Light Mode</span>
+                <div class="arrow"></div>
+            </div>
+            <div class="custom-options">
+                <span class="custom-option selected" data-value="light">Light Mode</span>
+                <span class="custom-option" data-value="dark">Dark Mode</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-interface" style="display: none;">
+        
+        <div id="fixed-control-panel">
+            <div class="control-header">
+                <span class="control-title">CONTROL</span>
+            </div>
+            <div class="control-content">
+                <div style="margin-bottom: 8px; border-bottom: 1px dashed var(--text-color); padding-bottom: 4px;">
+                    <strong>LEFT HAND (ACTION)</strong>
+                </div>
+                <ul style="margin-bottom: 12px;">
+                    <li><strong>Disperse:</strong> Open hand to transform.</li>
+                    <li><strong>Next Mode:</strong> Clench fist to reset.</li>
+                </ul>
+                
+                <div style="margin-bottom: 8px; border-bottom: 1px dashed var(--text-color); padding-bottom: 4px;">
+                    <strong>RIGHT HAND (VIEW)</strong>
+                </div>
+                <ul>
+                    <li><strong>Rotate Camera:</strong> Move hand (Up/Down/L/R).</li>
+                    <li><strong>Zoom Camera:</strong> Pinch Index & Thumb.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div id="desktop-icons">
+            <div class="desktop-icon" onclick="toggleWindow('win-setting')">
+                <div class="icon-img">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                </div>
+                <span class="icon-label">Setting</span>
+            </div>
+
+            <div class="desktop-icon" onclick="toggleWindow('win-camera')">
+                <div class="icon-img">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
+                    </svg>
+                </div>
+                <span class="icon-label">Camera</span>
+            </div>
+        </div>
+
+        <div class="ui-window" id="win-setting">
+            <div class="window-header">
+                <span class="window-title">Setting</span>
+                <div class="window-close" onclick="closeWindow('win-setting')">✕</div>
+            </div>
+            <div class="window-content">
+                
+                <div class="control-group">
+                    <label>Volume</label>
+                    <div class="range-wrapper">
+                        <input type="range" id="slider-volume" min="0" max="1" step="0.01" value="0.5">
+                        <span class="value-display" id="val-volume">0.5</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Density</label>
+                    <div class="range-wrapper">
+                        <input type="range" id="slider-density" min="1" max="5" step="1" value="1">
+                        <span class="value-display" id="val-density">1</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Hand Opacity</label>
+                    <div class="range-wrapper">
+                        <input type="range" id="slider-hand-opacity" min="0" max="255" step="5" value="200">
+                        <span class="value-display" id="val-hand-opacity">200</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>Gradient Mode</label>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-gradient">
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div id="mono-controls">
+                    <div class="control-group">
+                        <label>Mono Color</label>
+                        <input type="color" id="picker-mono" value="#000000">
+                    </div>
+                </div>
+
+                <div id="gradient-controls" class="hidden">
+                    <div class="control-group">
+                        <label>Core Color</label>
+                        <input type="color" id="picker-core" value="#0033ff">
+                    </div>
+                    <div class="control-group">
+                        <label>Mid Color</label>
+                        <input type="color" id="picker-mid" value="#ccff00">
+                    </div>
+                    <div class="control-group">
+                        <label>Outer Color</label>
+                        <input type="color" id="picker-outer" value="#ff0066">
+                    </div>
+                </div>
+
+            </div>
+            <div class="resizer-handle br"></div>
+            <div class="resizer-handle bl"></div>
+        </div>
+
+        <div class="ui-window" id="win-camera">
+            <div class="window-header">
+                <span class="window-title">Camera</span>
+                <div class="window-close" onclick="closeWindow('win-camera')">✕</div>
+            </div>
+            <div class="window-content">
+                <div id="webcam-container">
+                    <div id="webcam-wrapper">
+                        <canvas id="skeleton-overlay" width="320" height="240"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="sketch.js"></script>
+</body>
+</html>
